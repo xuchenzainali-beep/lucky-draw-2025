@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸运大转盘</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 30px;
+            padding: 30px;
+            border: 2px solid rgba(255,215,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+        .title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 30px;
+        }
+        .wheel-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 100%;
+        }
+        #wheel {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border-radius: 50%;
+        }
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ff4444;
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+        }
+        .center-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ff4444, #cc0000);
+            border: 4px solid #ffd700;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 5;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .center-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .prize-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .prize-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .prize-item.active {
+            border-color: #ffd700;
+            background: rgba(255,215,0,0.2);
+            transform: scale(1.05);
+        }
+        .prize-item img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+        .prize-item .name {
+            color: #fff;
+            font-size: 12px;
+            line-height: 1.2;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            border: 2px solid #ffd700;
+        }
+        .modal-title {
+            font-size: 24px;
+            color: #ffd700;
+            margin-bottom: 20px;
+        }
+        .modal-prize {
+            font-size: 20px;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        .modal-value {
+            font-size: 16px;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+        }
+        .modal-image {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .modal-btn {
+            padding: 15px 40px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(145deg, #ffd700, #ffaa00);
+            color: #8b4513;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🎰 幸运大转盘</h1>
+        
+        <div class="wheel-container">
+            <div class="wheel-wrapper">
+                <canvas id="wheel"></canvas>
+                <div class="pointer"></div>
+                <button class="center-btn" id="spinBtn" onclick="startSpin()">抽奖</button>
+            </div>
+        </div>
+        
+        <div class="prize-list" id="prizeList"></div>
+    </div>
+    
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-title">🎉 恭喜您中奖！</div>
+            <img class="modal-image" id="modalImage" src="" alt="">
+            <div class="modal-prize" id="modalPrizeName"></div>
+            <div class="modal-value" id="modalPrizeValue"></div>
+            <button class="modal-btn" onclick="closeModal()">确定</button>
+        </div>
+    </div>
+
+    <script>
+        const prizes = [
+            { name: '一等奖：奥科朗按摩椅', value: '价值9999元', color: '#e74c3c', angle: 3.6, image: 'https://a.lovart.ai/artifacts/user/Rfhe4pKfIg4TGiPd.jpg', probability: 1 },
+            { name: '二等奖：五粮液金装感恩52度浓香型白酒', value: '价值998元', color: '#e67e22', angle: 32.4, image: 'https://a.lovart.ai/artifacts/user/b5jSw4eSWh2OPWDK.jpg', probability: 9 },
+            { name: '三等奖：马传玉水晶手串', value: '价值299元', color: '#f1c40f', angle: 72, image: 'https://a.lovart.ai/artifacts/user/TsapjpGAIT9Bva40.jpg', probability: 20 },
+            { name: '四等奖：宅尚美居经典款保温水杯', value: '价值296元', color: '#27ae60', angle: 72, image: 'https://a.lovart.ai/artifacts/user/UFK51Qocjj8lt7YH.jpg', probability: 20 },
+            { name: '五等奖：慕思颈托', value: '价值199元', color: '#3498db', angle: 90, image: 'https://a.lovart.ai/artifacts/user/UbDngh6dIsH94mK7.jpg', probability: 25 },
+            { name: '六等奖：马传玉水晶吊坠', value: '价值199元', color: '#9b59b6', angle: 90, image: 'https://a.lovart.ai/artifacts/user/d1oeAr0boF73azFM.jpg', probability: 25 }
+        ];
+
+        let isSpinning = false;
+        let rotation = 0;
+
+        function initPrizeList() {
+            const list = document.getElementById('prizeList');
+            prizes.forEach((prize, index) => {
+                const item = document.createElement('div');
+                item.className = 'prize-item';
+                item.innerHTML = `
+                    <img src="${prize.image}" alt="${prize.name}">
+                    <div class="name">${prize.name.split('：')[1]}</div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function initWheel() {
+            const canvas = document.getElementById('wheel');
+            const ctx = canvas.getContext('2d');
+            let currentAngle = 0;
+            window.prizeAngles = prizes.map(prize => {
+                const start = currentAngle;
+                const end = currentAngle + prize.angle;
+                currentAngle = end;
+                return { start, end, ...prize };
+            });
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                const size = container.offsetWidth;
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = size * dpr;
+                canvas.height = size * dpr;
+                canvas.style.width = size + 'px';
+                canvas.style.height = size + 'px';
+                ctx.scale(dpr, dpr);
+                drawWheel();
+            }
+            function drawWheel() {
+                const size = canvas.offsetWidth;
+                const centerX = size / 2;
+                const centerY = size / 2;
+                const radius = size / 2 - 10;
+                ctx.clearRect(0, 0, size, size);
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(rotation * Math.PI / 180);
+                window.prizeAngles.forEach((prize, index) => {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    const startRad = (prize.start - 90) * Math.PI / 180;
+                    const endRad = (prize.end - 90) * Math.PI / 180;
+                    ctx.arc(0, 0, radius, startRad, endRad);
+                    ctx.closePath();
+                    ctx.fillStyle = prize.color;
+                    ctx.fill();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    const textAngle = (prize.start + prize.end) / 2 - 90;
+                    const textRad = textAngle * Math.PI / 180;
+                    const textRadius = radius * 0.6;
+                    const textX = Math.cos(textRad) * textRadius;
+                    const textY = Math.sin(textRad) * textRadius;
+                    ctx.save();
+                    ctx.translate(textX, textY);
+                    ctx.rotate(textRad + Math.PI / 2);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 13px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                    ctx.shadowBlur = 4;
+                    const levels = ['一', '二', '三', '四', '五', '六'];
+                    ctx.fillText('第' + levels[index] + '等奖', 0, -8);
+                    ctx.font = '11px sans-serif';
+                    ctx.fillText(prize.probability + '%', 0, 8);
+                    ctx.restore();
+                });
+                ctx.restore();
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 8;
+                ctx.stroke();
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            window.drawWheel = drawWheel;
+        }
+
+        function startSpin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const spinBtn = document.getElementById('spinBtn');
+            spinBtn.disabled = true;
+            const random = Math.random() * 100;
+            let cumulative = 0;
+            let selectedIndex = 0;
+            for (let i = 0; i < prizes.length; i++) {
+                cumulative += prizes[i].probability;
+                if (random <= cumulative) { selectedIndex = i; break; }
+            }
+            const prize = window.prizeAngles[selectedIndex];
+            const targetRotation = 360 * 5 + (360 - (prize.start + prize.end) / 2);
+            const startRotation = rotation;
+            const duration = 4000;
+            const startTime = Date.now();
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                rotation = startRotation + (targetRotation - startRotation) * easeOut;
+                window.drawWheel();
+                if (progress < 1) { requestAnimationFrame(animate); } else { finishSpin(selectedIndex); }
+            }
+            animate();
+        }
+
+        function finishSpin(index) {
+            const prize = prizes[index];
+            document.getElementById('modalPrizeName').textContent = prize.name;
+            document.getElementById('modalPrizeValue').textContent = prize.value;
+            document.getElementById('modalImage').src = prize.image;
+            document.getElementById('modal').classList.add('show');
+            document.querySelectorAll('.prize-item').forEach((item, i) => { item.classList.toggle('active', i === index); });
+            isSpinning = false;
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+            document.querySelectorAll('.prize-item').forEach(item => { item.classList.remove('active'); });
+            document.getElementById('spinBtn').disabled = false;
+        }
+
+        initPrizeList();
+        initWheel();
+    </script>
+</body>
+</html>
